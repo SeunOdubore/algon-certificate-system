@@ -1,0 +1,100 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int       @id @default(autoincrement())
+  email         String    @unique
+  password      String
+  firstName     String
+  lastName      String
+  role          Role      @default(MASTER_ADMIN)
+  stateId       Int?
+  localGovId    Int?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  state         State?    @relation(fields: [stateId], references: [id])
+  localGovernment LocalGovernment? @relation(fields: [localGovId], references: [id])
+  applications  Application[]
+}
+
+model State {
+  id            Int       @id @default(autoincrement())
+  name          String    @unique
+  code          String    @unique
+  localGovernments LocalGovernment[]
+  users         User[]
+  applications  Application[]
+}
+
+model LocalGovernment {
+  id            Int       @id @default(autoincrement())
+  name          String
+  code          String
+  stateId       Int
+  isLCDA        Boolean   @default(false)
+  state         State     @relation(fields: [stateId], references: [id])
+  admins        User[]
+  applications  Application[]
+  requirements  Requirement[]
+}
+
+model Requirement {
+  id            Int       @id @default(autoincrement())
+  name          String
+  description   String?
+  isMandatory   Boolean   @default(true)
+  localGovId    Int
+  localGovernment LocalGovernment @relation(fields: [localGovId], references: [id])
+}
+
+model Application {
+  id            Int       @id @default(autoincrement())
+  fullName      String
+  phoneNumber   String
+  email         String
+  village       String
+  landmarks     String
+  otherInfo     String?
+  traditionalRulerDoc String
+  status        Status    @default(PENDING)
+  controlNumber String    @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  applicantId   Int
+  localGovId    Int
+  stateId       Int
+
+  applicant     User      @relation(fields: [applicantId], references: [id])
+  localGovernment LocalGovernment @relation(fields: [localGovId], references: [id])
+  state         State     @relation(fields: [stateId], references: [id])
+  documents     Document[]
+}
+
+model Document {
+  id            Int       @id @default(autoincrement())
+  fileName      String
+  filePath      String
+  applicationId Int
+  application   Application @relation(fields: [applicationId], references: [id])
+}
+
+enum Role {
+  MASTER_ADMIN
+  LG_ADMIN
+  APPLICANT
+}
+
+enum Status {
+  PENDING
+  APPROVED
+  REJECTED
+}
